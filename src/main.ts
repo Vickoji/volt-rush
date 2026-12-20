@@ -1,4 +1,5 @@
 import './style.css'
+import { Story, manual } from './story'
 import { Soundtrack } from './audio'
 import { Battle, districts, perks } from './battle'
 import { Renderer } from './renderer'
@@ -22,22 +23,13 @@ function high() {
 }
 let best = high()
 let battle: Battle
-let mode: 'menu' | 'help' | 'fight' | 'pause' | 'upgrade' | 'end' = 'menu'
+let mode: 'story' | 'menu' | 'help' | 'fight' | 'pause' | 'upgrade' | 'end' = 'menu'
 let pointer: number | undefined
 let sound = false
 let last = 0,
   accumulated = 0,
   frame = 0
 let hpMemo = ''
-const guideContent = `
- <p class="brief">Survive two drone waves. Then take down the Null Engine.</p>
- <dl>
-  <dt>Fly</dt><dd>Use <b>WASD</b>, the <b>arrow keys</b> or <b>drag</b> anywhere. Your gauntlet fires automatically.</dd>
-  <dt>Rush</dt><dd>Press <b>Space</b> or tap <b>Rush</b> to punch through a whole row and dodge fire.</dd>
-  <dt>Nova</dt><dd>Hit drones to charge up. Press <b>E</b> or tap <b>Nova</b> when full to blast the screen clear.</dd>
-  <dt>Survive</dt><dd>Dodge red shots and lasers. Collect green crosses to heal. Upgrade after each wave.</dd>
- </dl>
- <p class="tip">Chain kills for up to 6× points. Press P to pause.</p>`
 const icons = {
   split: 'M2 20 20 2M12 2H20V10M2 28 28 18M20 15 28 18 23 25M4 11 10 2M3 3 10 2 11 8',
   heart: 'M16 28 4 16C-4 6 10-2 16 8 22-2 36 6 28 16ZM8 15H13L15 12 18 19 20 15H24',
@@ -75,7 +67,7 @@ function toggleSound() {
 }
 function setScore() {
   best = Math.max(best, high())
-  el('best').textContent = pad(best)
+  el('start').title = 'Arcade best score ' + pad(best)
 }
 function showMenu() {
   cancelAnimationFrame(frame)
@@ -87,7 +79,7 @@ function showMenu() {
   document.body.classList.remove('playing')
   setScore()
   soundScene()
-  el('start').focus({ preventScroll: true })
+  el('story').focus({ preventScroll: true })
 }
 function dialog(kicker: string, title: string, body: string, actions: string) {
   stopInput()
@@ -106,8 +98,8 @@ function help() {
   dialog(
     'Field manual',
     'How to play',
-    guideContent,
-    button('start', 'Start Game') + button('back', 'Back', false),
+    manual,
+    button('story', 'Story Mode') + button('back', 'Back', false),
   )
 }
 function enterGame() {
@@ -210,7 +202,8 @@ panel.addEventListener('cancel', (event) => {
 panel.addEventListener('click', (event) => {
   const action = (event.target as Element).closest('button')?.dataset.go
   if (!action) return
-  if (action === 'start' || action === 'restart') start()
+  if (action === 'story') playStory()
+  else if (action === 'start' || action === 'restart') start()
   else if (action === 'back' || action === 'resume') back()
   else if (action === 'menu') showMenu()
   else if (mode === 'upgrade') upgrade(Number(action))
@@ -285,6 +278,14 @@ async function fullscreen() {
 document.addEventListener('fullscreenchange', () =>
   expand.setAttribute('aria-pressed', String(!!document.fullscreenElement)),
 )
+const story = new Story(soundtrack, showMenu)
+function playStory() {
+  panel.close()
+  mode = 'story'
+  el('menu').hidden = true
+  story.start()
+}
+el('story').onclick = playStory
 el('start').onclick = start
 el('guide').onclick = help
 el('pause').onclick = pause
@@ -319,6 +320,10 @@ const movement = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'Arrow
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
   const k = e.code
+  if (mode === 'story' && k !== 'KeyM' && k !== 'KeyF') {
+    story.key(e)
+    return
+  }
   if (e.repeat) {
     if (movement.includes(k) || k === 'Space') e.preventDefault()
     return
@@ -337,7 +342,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (mode === 'menu' && k === 'Enter' && !(document.activeElement instanceof HTMLButtonElement)) {
     e.preventDefault()
-    start()
+    playStory()
     return
   }
   if (k === 'KeyP' && mode === 'pause') {
@@ -370,7 +375,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
 })
 window.addEventListener('resize', () => {
-  if (mode !== 'menu' && mode !== 'help') {
+  if (mode !== 'menu' && mode !== 'help' && mode !== 'story') {
     view.resize(battle)
     paint()
   }

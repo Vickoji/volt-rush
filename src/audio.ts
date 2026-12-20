@@ -1,5 +1,7 @@
-type Scene = 'menu' | 'action' | 'boss' | 'pause' | 'end'
+type Scene = 'menu' | 'action' | 'boss' | 'pause' | 'end' | 'drive' | 'chase'
 type Cue =
+  | 'radio'
+  | 'bump'
   | 'click'
   | 'start'
   | 'shoot'
@@ -47,6 +49,20 @@ const bridge = [
   [84, 0, 83, 0, 0, 79, 76, 72],
   [71, 0, 75, 78, 81, 78, 75, 0],
 ]
+
+// Each bar shares a bass and four-note voicing between the cruise and pursuit
+// arrangements. The police chase doubles the arpeggios and tightens the drums.
+const streets = [
+  [42, 57, 61, 64, 68],
+  [38, 57, 61, 64, 66],
+  [37, 57, 61, 64, 71],
+  [40, 56, 59, 64, 66],
+  [42, 57, 61, 64, 68],
+  [35, 57, 61, 62, 66],
+  [38, 57, 61, 64, 66],
+  [37, 56, 59, 65, 68],
+]
+const tempo = { menu: 96, action: 154, boss: 178, drive: 102, chase: 148 }
 
 const hz = (pitch: number) => 440 * 2 ** ((pitch - 69) / 12)
 
@@ -102,8 +118,58 @@ function tone(
   osc.stop(at + duration)
 }
 
+// Keep the engine, slipstream and siren continuous across frames and music changes.
+function roadSounds({ ctx, limiter, noise }: ReturnType<typeof setup>) {
+  const motor = ctx.createOscillator()
+  motor.setPeriodicWave(
+    ctx.createPeriodicWave(new Float32Array(9), [0, 1, 0.3, 0.83, 0.37, 0.53, 0.12, 0.19, 0.18]),
+  )
+  const engine = ctx.createGain()
+  motor.connect(engine).connect(limiter)
+  const air = ctx.createBufferSource()
+  air.buffer = noise
+  air.loop = true
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'bandpass'
+  const wind = ctx.createGain()
+  air.connect(filter).connect(wind).connect(limiter)
+
+  const siren = ctx.createOscillator()
+  siren.frequency.value = 610
+  const sweep = ctx.createOscillator()
+  sweep.frequency.value = 0.86
+  const depth = ctx.createGain()
+  depth.gain.value = 146
+  sweep.connect(depth).connect(siren.frequency)
+  const warning = ctx.createGain()
+  siren.connect(warning).connect(limiter)
+  const levels = [engine, wind, warning]
+  for (const node of levels) node.gain.value = 0
+  const sources = [air, siren, sweep, motor]
+  for (const node of sources) node.start()
+  return {
+    update(speed: number, boost: boolean, threat: number) {
+      const t = ctx.currentTime
+      const v = Math.min(1, Math.abs(speed) / 45)
+      const power = boost ? 1 : 0
+      // The shallow pitch dips suggest a gear change without a hard frequency jump.
+      motor.frequency.setTargetAtTime(34 + 72 * v + 5 * Math.sin(v * 22) + 15 * power, t, 0.085)
+      engine.gain.setTargetAtTime(0.057 * Math.sqrt(v) + 0.022 * power, t, 0.08)
+      filter.frequency.setTargetAtTime(420 + 580 * v + 1180 * power, t, 0.135)
+      wind.gain.setTargetAtTime(0.045 * v + 0.076 * power, t, 0.11)
+      warning.gain.setTargetAtTime(0.022 * Math.min(1, Math.max(0, threat)), t, 0.17)
+    },
+    stop() {
+      const t = ctx.currentTime
+      for (const node of levels) node.gain.setTargetAtTime(0, t, 0.012)
+      for (const node of sources) node.stop(t + 0.09)
+    },
+  }
+}
+
 export class Soundtrack {
   private audio?: ReturnType<typeof setup>
+  private road?: ReturnType<typeof roadSounds>
   private music?: GainNode
   private fx?: GainNode
   private enabled = false
@@ -141,10 +207,20 @@ export class Soundtrack {
     this.sync()
   }
 
+  drive(speed: number, boost: boolean, threat: number) {
+    this.road?.update(speed, boost, threat)
+  }
+
   private sync() {
     if (!this.audio) return
     const { ctx, limiter } = this.audio
     const silent = !this.enabled || document.hidden
+    if (!silent && (this.scene === 'drive' || this.scene === 'chase')) {
+      this.road ??= roadSounds(this.audio)
+    } else {
+      this.road?.stop()
+      this.road = undefined
+    }
     window.clearInterval(this.timer)
     const previous = this.music
     if (previous) {
@@ -170,7 +246,7 @@ export class Soundtrack {
     const bus = (this.music = ctx.createGain())
     bus.gain.value = this.scene === 'menu' ? 0.5 : 0.78
     bus.connect(limiter)
-    const bpm = this.scene === 'menu' ? 96 : this.scene === 'boss' ? 178 : 154
+    const bpm = tempo[this.scene]
     const interval = 15 / bpm
     this.next = ctx.currentTime + 0.02
     // Schedule against the audio clock, independent of game frame rate.
@@ -197,7 +273,49 @@ export class Soundtrack {
     source.stop(at + length)
   }
 
+  private streetBeat(bus: GainNode, t: number, index: number, chase: boolean) {
+    const { bass, strings, lead, bell } = this.audio!
+    const step = index % 16
+    const bar = Math.floor(index / 16) % streets.length
+    const chord = streets[bar]
+    const root = hz(chord[0])
+    const answer = Math.floor(index / 128) % 2
+    if ((chase && step % 4 === 0) || [0, 7, 10].includes(step))
+      tone(bus, t, 'sine', 146, 0.28, 0.3, 44, 0.002)
+    if (step % 8 === 4) {
+      this.noise(bus, t, 1850, chase ? 0.24 : 0.16, 0.34)
+      this.noise(bus, t + 0.025, 2600, 0.085, 0.16)
+      tone(bus, t, 'triangle', 224, 0.1, 0.22, 138)
+    }
+    if (step % 2 === 0 || chase) this.noise(bus, t, 7900, step % 4 === 2 ? 0.054 : 0.019, 0.1)
+    if (chase ? step % 2 === 0 : [0, 3, 6, 10, 14].includes(step)) {
+      tone(bus, t, bass, root * (step === 6 || step === 14 ? 2 : 1), 0.19, chase ? 0.28 : 0.54)
+    }
+    if (step === 0 || (chase && step === 10)) {
+      for (const n of chord.slice(1)) {
+        const f = hz(n)
+        tone(bus, t, strings, f, 0.049, chase ? 0.76 : 3.55, f, chase ? 0.02 : 0.18)
+      }
+    }
+    const arp = chase ? [1, 3, 2, 4, 3, 4, 2, 3] : [1, 0, 0, 3, 0, 4, 0, 2]
+    const key = arp[(chase ? step : step / 2) % 8]
+    if (key) {
+      const f = hz(chord[answer ? 5 - key : key] + (chase ? 0 : 12))
+      tone(bus, t, chase ? lead : bell, f, 0.064, chase ? 0.24 : 0.91)
+      if (!chase) tone(bus, t + 0.44, bell, f, 0.019, 0.82)
+    }
+    if (bar % 2 === 1 || answer) {
+      const note = [4, 0, 0, 2, 3, 0, 1, 0][step / 2]
+      if (note) {
+        const f = hz(chord[note] + 12)
+        tone(bus, t, lead, f, chase ? 0.067 : 0.044, 0.82, f, 0.045)
+      }
+    }
+  }
+
   private beat(bus: GainNode, t: number, index: number) {
+    if (this.scene === 'drive' || this.scene === 'chase')
+      return this.streetBeat(bus, t, index, this.scene === 'chase')
     const { bass, strings, lead, bell } = this.audio!
     const bar = Math.floor(index / 16) % 8
     const step = index % 16
@@ -262,6 +380,17 @@ export class Soundtrack {
       notes.forEach((n, i) => tone(bus, t + gap * i, this.audio!.bell, hz(n), 0.15, 0.66))
     }
     switch (cue) {
+      case 'radio':
+        this.noise(bus, t, 3300, 0.098, 0.145)
+        tone(bus, t, 'sine', 740, 0.087, 0.12)
+        tone(bus, t + 0.076, 'sine', 988, 0.082, 0.2)
+        break
+      case 'bump':
+        this.cooldown.bump = t + 0.23
+        this.noise(bus, t, 320, 0.47, 0.36)
+        this.noise(bus, t + 0.019, 2600, 0.15, 0.16)
+        tone(bus, t, 'triangle', 134, 0.22, 0.32, 43, 0.003)
+        break
       case 'click':
         tone(bus, t, 'sine', 630, 0.09, 0.095, 1040)
         break

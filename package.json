@@ -13,6 +13,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@types/node": "^24.19.5",
+    "@types/three": "^0.182.0",
     "prettier": "^3.10.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.3"
@@ -20,6 +21,7 @@
   "dependencies": {
     "@fontsource-variable/space-grotesk": "^5.3.1",
     "@fontsource/bangers": "^5.3.1",
-    "@fontsource/barlow-condensed": "^5.3.1"
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "three": "^0.182.0"
   }
 }
