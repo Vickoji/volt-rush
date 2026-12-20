@@ -1,0 +1,75 @@
+import { test, expect } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { AxeBuilder } from '@axe-core/playwright'
+
+test('menu and field manual work with keyboard and fit at 720p', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('./')
+  await page.evaluate(() => document.fonts.ready)
+  const scan = async () => {
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+    expect(result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([])
+  }
+  await scan()
+  await page.getByRole('button', { name: 'How to Play' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toHaveAccessibleName('How to play')
+  await expect(dialog.getByRole('button', { name: 'Back' })).toBeInViewport({ ratio: 1 })
+  expect(await dialog.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThan(2)
+  await scan()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#guide')).toBeFocused()
+  await page.keyboard.press('m')
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('m')
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'false')
+  await page.locator('#start').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#arena')).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(page.locator('#rush span')).toHaveText(/s$/)
+  await page.keyboard.press('p')
+  await expect(dialog).toHaveAccessibleName('Paused')
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await dialog.getByRole('button', { name: 'Restart' }).click()
+  await expect(page.locator('#rush')).toHaveClass(/ready/)
+  await page.keyboard.press('Escape')
+  await dialog.getByRole('button', { name: 'Main menu' }).click()
+  await expect(page.locator('#start')).toBeVisible()
+})
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+  test('play in portrait, rotate and return to menu', async ({ page }) => {
+    await page.goto('./')
+    await page.locator('#guide').tap()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('button', { name: 'Back' })).toBeInViewport({ ratio: 1 })
+    await dialog.getByRole('button', { name: 'Start Game' }).tap()
+    await page.touchscreen.tap(160, 230)
+    await page.getByRole('button', { name: 'Rush', exact: true }).tap()
+    await expect(page.locator('#rush span')).toHaveText(/s$/)
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.getByRole('button', { name: 'Pause game' }).tap()
+    await dialog.getByRole('button', { name: 'Main menu' }).tap()
+    await expect(page.locator('#start')).toBeInViewport({ ratio: 1 })
+  })
+})
+
+test('standalone HTML scores points without a network connection', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('request', (req) => {
+    if (/^https?:/.test(req.url())) errors.push(req.url())
+  })
+  await page.context().setOffline(true)
+  await page.setContent(await readFile('dist/Volt-Rush.html', 'utf8'))
+  await page.evaluate(() => document.fonts.ready)
+  await page.getByRole('button', { name: 'Start Game' }).click()
+  await expect(page.locator('#score')).toHaveText(/^0*[1-9]\d*$/, { timeout: 9000 })
+  expect(errors).toEqual([])
+})

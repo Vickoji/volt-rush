@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 580 385">
+ <defs>
+  <pattern id="dots" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(32)"><circle cx="3" cy="3" r="1.75" fill="#ed5c04"/></pattern>
+  <linearGradient id="yellow" x2="0" y2="1"><stop offset=".18" stop-color="#fff32c"/><stop offset=".74" stop-color="#ffda04"/><stop offset="1" stop-color="#ffb005"/></linearGradient>
+  <linearGradient id="white" x2="0" y2="1"><stop offset=".48" stop-color="white"/><stop offset="1" stop-color="#bcdaf5"/></linearGradient>
+  <linearGradient id="mask" x2="0" y2="1"><stop offset="0.48" stop-color="black"/><stop offset="1" stop-color="white"/></linearGradient>
+  <mask id="fade"><path fill="url(#mask)" d="M0 147H510V300H0Z"/></mask>
+  <path id="volt" fill-rule="evenodd" d="M-9-4 39 1 52 92 73 0 118-2 72 147 26 158Z
+  M117 26 131 0 194-4 218 15 211 119 188 143 125 149 103 132Z
+  M150 39 145 107 167 105 173 34 155 35Z
+  M226-1 273-5 259 98 310 91 299 135 211 142Z
+  M282-3 474-13 406 27 374 31 350 136 298 161 328 34 272 39Z"/>
+  <path id="rush" fill-rule="evenodd" d="M24 161 115 149 138 167 130 220 108 235 138 295 82 291 67 240 62 298 13 308Z
+  M73 188 70 210 91 208 94 184Z
+  M145 149 189 144 177 249 199 248 211 142 255 141 237 260 211 285 153 290 133 271Z
+  M263 159 287 138 374 133 348 176 305 175 302 189 340 196 354 214 344 258 317 279 236 287 252 244 304 244 306 230 267 222 254 207Z
+  M383 132 423 128 411 184 439 181 456 128 503 121 455 284 411 274 427 220 401 222 386 276 336 285Z"/>
+  <g id="lockup"><use xlink:href="#volt"/><use xlink:href="#rush"/></g>
+ </defs>
+ <g fill="#15dfff"><path d="M28 41 159 76 128 42 232 82 179 106 176 79Z M25 352 47 331 158 324 125 342 342 298 89 368 105 348Z M430 75 536 9 506 49 577 41 493 102 509 68 456 92Z"/><path d="M0 198 83 163 90 176Z M12 209 69 191 72 197Z M441 299 538 257 483 300 566 278 399 352 454 308 346 334Z"/></g>
+ <g transform="matrix(1 -.102 -.29 1 90 65)" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="3">
+  <use xlink:href="#lockup" transform="translate(2 14)" fill="#05071a" stroke="#05071a" stroke-width="21"/>
+  <use xlink:href="#lockup" transform="translate(1 11)" fill="#ff3845" stroke="#ff3845" stroke-width="10"/>
+  <use xlink:href="#lockup" stroke="#060717" stroke-width="18" fill="#060717"/>
+  <use xlink:href="#volt" fill="url(#white)"/>
+  <use xlink:href="#rush" fill="url(#yellow)"/>
+  <use xlink:href="#rush" fill="url(#dots)" mask="url(#fade)" opacity=".6"/>
+  <path fill="#07071a" d="M-6 67 34 72 0 72ZM12 177 65 170 11 181ZM15 277 41 271 7 281ZM106 57 139 49 100 61ZM196 79 220 71 220 75ZM213 124 249 115 211 130ZM327 68 347 63 315 73ZM147 229 174 223 126 237ZM238 203 273 194 233 208ZM439 262 473 244 475 251Z"/>
+  <path fill="#fff" d="M28 164 111 154 39 169 27 219ZM149 153 182 148 155 155 143 214ZM266 162 290 141 360 137 291 146ZM384 136 419 131 389 140 378 175ZM457 132 495 126 464 136 453 156Z"/>
+  <path fill="#ffee27" d="M80-21 256-14 127-15ZM-52 153 19 141-32 159ZM76 321 249 303 179 316ZM397 113 527 86 485 106Z"/>
+ </g>
+ <path d="M29 369 146 327 106 353 330 306 137 356 153 342Z" fill="#fff9dd"/>
+</svg>
