@@ -6,59 +6,115 @@
     <meta name="theme-color" content="#070b1a" />
     <meta
       name="description"
-      content="Blitz through the skyline, break drone formations and take on the Null Engine in Volt Rush, an original superhero arcade game."
+      content="Drive through Kairo Bay, chase a stolen recording and find your brother in a 3D superhero thriller with two endings."
     />
     <link rel="icon" href="./bolt.svg" />
-    <title>Volt Rush · Vickoji Arcade</title>
-    <script type="module" crossorigin src="./assets/index-CF1uqJ41.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CtrE-N2o.css">
+    <title>Volt Rush · Kairo Bay</title>
+    <script type="module" crossorigin src="./assets/index-DN-KCCDP.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B8jmGJDh.css">
   </head>
   <body>
     <main id="game">
       <canvas id="arena" aria-label="Volt Rush aerial battle" hidden></canvas>
       <div id="menu">
-        <img class="poster" alt="" src="./art/volt.webp" fetchpriority="high" />
+        <img class="poster" alt="" src="./art/bay.webp" fetchpriority="high" />
         <div class="sparks" aria-hidden="true"></div>
-        <div class="brand"><img src="./bolt.svg" alt="" /> VICKOJI <b>ARCADE</b></div>
+        <div class="brand"><img src="./bolt.svg" alt="" /> VICKOJI <b>GAMES</b></div>
         <div id="cover">
           <h1 aria-label="Volt Rush"><img alt="Volt Rush" src="./art/logo.svg" draggable="false" /></h1>
+          <div class="subtitle">Kairo Bay</div>
           <div class="actions">
-            <button class="cta primary" id="start">
+            <button class="cta primary" id="story">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M4 1 23 12 4 23Z" /></svg
-              >Start Game<span class="arrows" aria-hidden="true"></span>
+              ><span>Story Mode</span><span class="arrows" aria-hidden="true"></span>
             </button>
-            <button class="cta secondary" id="guide">
+            <button class="cta secondary" id="start">
               <svg
-                viewBox="0 0 28 23"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
                 aria-hidden="true"
+                viewBox="0 0 26 23"
+                stroke="currentColor"
+                fill="none"
+                stroke-width="2.2"
               >
                 <path
-                  d="M7 4 Q3 4 2 12L1 17C1 22 5 22 8 18L10 15H18L21 19Q28 24 26 14L25 9Q24 4 21 4Z"
-                />
-                <path d="M6 10H11M8.5 7.5V12.5M20 8H20.2M17 11H17.2" /></svg
-              >How to Play
+                  d="M7 4Q3 4 2 12L1 17Q1 25 10 16H16Q25 25 25 17L24 12Q23 4 19 4Z M5 10H11 M8 7V13 M18 11H20 M20 8H22"
+                /></svg
+              >Arcade
             </button>
+            <button id="guide">How to play</button>
           </div>
         </div>
         <div class="record">
-          <svg viewBox="0 0 28 29" aria-hidden="true">
-            <path
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              d="M7 6H2Q2 15 10 15M21 6H26Q26 15 18 15M14 15V25M6 26H22"
-            />
-            <path fill="currentColor" d="M6 2H22L21 10Q20 18 14 19Q8 18 7 10ZM11 21H17L20 26H8Z" />
-            <path fill="#101124" d="m15 4-5 7h4l-1 4 5-7h-4z" /></svg
-          >Best Score <strong id="best">000000</strong>
+          <span id="progress-label">Campaign</span> <strong id="chapter">01 / 05</strong>
         </div>
-        <div class="edition" aria-hidden="true"><b>VOL. 01</b><i></i></div>
+        <div class="edition" aria-hidden="true"><b>VOL. 02</b><i></i></div>
       </div>
+      <section id="bay" hidden aria-label="Kairo Bay">
+        <canvas id="streets" aria-label="Kairo Bay streets"></canvas>
+        <div id="vignette"></div>
+        <div id="overlays">
+          <div id="assignment">
+            <div id="mission"></div>
+            <strong id="task" role="status"></strong>
+            <div id="extra"></div>
+          </div>
+          <div id="wallet">
+            <strong></strong>
+            <div id="wanted"></div>
+          </div>
+          <button class="icon" id="hold" aria-label="Pause story">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3H10V21H5ZM14 3H19V21H14Z" /></svg>
+          </button>
+          <div id="anav">
+            <button id="gps" aria-label="Open city map">
+              <canvas id="radar" width="384" height="384"></canvas>
+            </button>
+            <div id="location"></div>
+          </div>
+          <div id="bearing">
+            <svg viewBox="0 0 32 32"><path d="M16 1 30 30 16 23 2 30Z" /></svg><span></span>
+          </div>
+          <div id="toast" role="status"></div>
+          <div id="telemetry">
+            <div id="readout"><span id="gear"></span><strong id="kmh"></strong> km/h</div>
+            <div class="gauge">
+              <b>Car</b><i><em id="armor"></em></i>
+            </div>
+            <div class="gauge">
+              <b>Boost</b><i><em id="boost"></em></i>
+            </div>
+          </div>
+          <div id="keytips"></div>
+          <button id="interact"></button>
+          <div id="touchpad">
+            <div>
+              <button data-hold="KeyA" aria-label="Left">◀︎</button
+              ><button data-hold="KeyD" aria-label="Right">▶︎</button>
+            </div>
+            <div>
+              <button data-hold="Space" aria-label="Handbrake">Slide</button
+              ><button data-hold="ShiftLeft">Boost</button
+              ><button data-hold="KeyS" aria-label="Brake or reverse">▼</button
+              ><button data-hold="KeyW" aria-label="Accelerate">▲</button>
+            </div>
+          </div>
+        </div>
+        <div id="film" hidden>
+          <div id="portrait"></div>
+          <div id="caption">
+            <div id="episode"></div>
+            <div id="cleared"></div>
+            <div id="line" aria-live="polite">
+              <b></b>
+              <p></p>
+            </div>
+            <div id="choices"></div>
+          </div>
+          <button id="skip">Skip scene</button>
+        </div>
+        <div id="drawer" hidden></div>
+      </section>
       <div id="hud" hidden>
         <div class="suit">
           <img src="./bolt.svg" alt="" />
